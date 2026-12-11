@@ -5,6 +5,8 @@ coverage/
 .env.local
 .next/
 next-env.d.ts
+web/AGENTS.md
 docs/DECISIONS.md
+docs/HOW-WE-REVIEW.md
 src/generated/
 *.tsbuildinfo
