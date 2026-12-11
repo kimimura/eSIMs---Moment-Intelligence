@@ -4,6 +4,19 @@ import type { MarketplaceClient, MarketplaceSkuPrice } from '../common/marketpla
 
 const SKUS_PER_PRICE_UPDATE = 50;
 
+// One row per unit bought, so 3 of the same SKU arrive as 3 rows.
+export interface LazadaOrderItem {
+  order_item_id: number;
+  sku_id: string;
+  paid_price: string;
+}
+
+export interface LazadaReverseOrder {
+  reverse_order_id: string;
+  trade_order_id: string;
+  lines: { sku_id: string; refund_amount: string }[];
+}
+
 // Stub: no credentials, so calls are logged and IDs are generated locally.
 @Injectable()
 export class LazadaApiService implements MarketplaceClient {
@@ -22,5 +35,17 @@ export class LazadaApiService implements MarketplaceClient {
       this.logger.log(`/product/price_quantity/update item ${itemId}: ${prices.slice(i, i + SKUS_PER_PRICE_UPDATE).length} SKUs`);
     }
     return Promise.resolve();
+  }
+
+  getOrderItems(orderId: string): Promise<LazadaOrderItem[]> {
+    return Promise.reject(new Error(`/order/items/get ${orderId}: no sandbox, mocked in tests`));
+  }
+
+  getFinanceTransactions(orderId: string): Promise<{ amount: string; fee_name: string }[]> {
+    return Promise.reject(new Error(`/finance/transaction/details/get ${orderId}: no sandbox, mocked in tests`));
+  }
+
+  getReverseOrder(reverseOrderId: string): Promise<LazadaReverseOrder> {
+    return Promise.reject(new Error(`/order/reverse/return/detail/list ${reverseOrderId}: no sandbox, mocked in tests`));
   }
 }
