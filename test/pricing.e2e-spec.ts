@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
+import type { MockInstance } from 'vitest';
 import type { App } from 'supertest/types.js';
 import { LazadaApiService } from '../src/lazada/lazada-api.service.js';
 import { ShopeeApiService } from '../src/shopee/shopee-api.service.js';
@@ -21,8 +22,8 @@ interface ListingView {
 
 describe('Pricing (e2e)', () => {
   let app: INestApplication<App>;
-  let shopeeUpdates: ReturnType<typeof vi.spyOn<ShopeeApiService, 'updatePrices'>>;
-  let lazadaUpdates: ReturnType<typeof vi.spyOn<LazadaApiService, 'updatePrices'>>;
+  let shopeeUpdates: MockInstance<ShopeeApiService['updatePrices']>;
+  let lazadaUpdates: MockInstance<LazadaApiService['updatePrices']>;
 
   const listings = async (channel: string) =>
     (await request(app.getHttpServer()).get(`/admin/listings/${channel}`).set(ADMIN).expect(200)).body as ListingView[];
