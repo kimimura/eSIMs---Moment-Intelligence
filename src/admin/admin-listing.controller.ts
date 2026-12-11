@@ -1,14 +1,18 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Put, UseGuards } from '@nestjs/common';
+import { ApiSecurity, ApiTags } from '@nestjs/swagger';
+
 import { z } from 'zod';
-import { AdminKeyGuard } from '../common/admin-key.guard.js';
-import { positiveDecimal } from '../common/schemas.js';
+import { AdminKeyGuard } from '../common/api-key.guard.js';
+import { decimalString } from '../common/schemas.js';
 import { Channel } from '../generated/prisma/client.js';
 import { ListingService } from '../listing/listing.service.js';
 
 const channelSchema = z.enum(Channel);
 const marketplaceSchema = z.enum([Channel.SHOPEE, Channel.LAZADA]);
-const priceOverrideSchema = z.object({ priceMyr: positiveDecimal(2).nullable() });
+const priceOverrideSchema = z.object({ priceMyr: decimalString(2).nullable() });
 
+@ApiTags('admin: listings & prices')
+@ApiSecurity('admin')
 @Controller('admin')
 @UseGuards(AdminKeyGuard)
 export class AdminListingController {

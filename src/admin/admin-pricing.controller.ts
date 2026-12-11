@@ -1,12 +1,16 @@
 import { Body, Controller, Get, Put, UseGuards } from '@nestjs/common';
+import { ApiSecurity, ApiTags } from '@nestjs/swagger';
+
 import { z } from 'zod';
-import { AdminKeyGuard } from '../common/admin-key.guard.js';
-import { positiveDecimal } from '../common/schemas.js';
+import { AdminKeyGuard } from '../common/api-key.guard.js';
+import { decimalString } from '../common/schemas.js';
 import { ListingService } from '../listing/listing.service.js';
 import { PricingService } from '../pricing/pricing.service.js';
 
-const pricingSettingsSchema = z.object({ markup: positiveDecimal(4), usdToMyr: positiveDecimal(4) });
+const pricingSettingsSchema = z.object({ markup: decimalString(4), usdToMyr: decimalString(4) });
 
+@ApiTags('admin: pricing')
+@ApiSecurity('admin')
 @Controller('admin/pricing')
 @UseGuards(AdminKeyGuard)
 export class AdminPricingController {
