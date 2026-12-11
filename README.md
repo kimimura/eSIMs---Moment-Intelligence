@@ -81,23 +81,6 @@ Each domain has one service. A service only touches its own tables; other domain
 
 ## Data model
 
-```mermaid
-erDiagram
-  ProviderProduct ||--o{ Variation : "sold as"
-  Listing ||--|{ Variation : has
-  Order ||--|{ OrderItem : has
-  OrderItem }o--o| Variation : "bought from"
-  OrderItem }o--|| ProviderProduct : "snapshot of"
-  OrderItem ||--|{ Esim : "one per unit"
-  Order ||--o{ Refund : has
-  Refund ||--|{ RefundItem : covers
-  RefundItem |o--|| Esim : refunds
-  PricingSetting
-  ProviderWebhookEvent
-```
-
-Every column, as exported from the database:
-
 ![Database diagram with every table and column](docs/data-model.png)
 
 | Table | Holds |
