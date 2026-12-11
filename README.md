@@ -96,6 +96,10 @@ erDiagram
   ProviderWebhookEvent
 ```
 
+Every column, as exported from the database:
+
+![Database diagram with every table and column](docs/data-model.png)
+
 | Table | Holds |
 |---|---|
 | `ProviderProduct` | The provider catalogue, with our USD cost (`netPriceUsd`) |
