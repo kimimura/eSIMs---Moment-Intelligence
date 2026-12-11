@@ -9,7 +9,7 @@ The original brief is in [`pack/`](pack/README.md). My working notes and require
 | Requirement | Status |
 |---|---|
 | 1. Catalogue and listings | Done |
-| 2. Pricing | Default formula done; admin overrides and price push in progress |
+| 2. Pricing | Done |
 | 3. Incoming orders | To do |
 | 4. Refunds | To do |
 | 5. Profit per order | To do |
@@ -25,14 +25,18 @@ cp .env.example .env
 docker compose up -d          # Postgres 16 on localhost:5434
 npx prisma migrate deploy     # create the tables
 npm run seed                  # sync the catalogue and build listings for all channels
+npm run start:dev             # API on http://localhost:3000
 ```
 
 | Command | What it does |
 |---|---|
 | `npm run seed` | Syncs the 570 provider products and builds listings for every channel. Safe to re-run. |
 | `npm run listings` | Prints the listing grouping for every channel as Markdown tables |
-| `npm test` | Runs the test suite |
+| `npm test` | Unit tests (no database needed) |
+| `npm run test:e2e` | API tests against a separate `esim_test` database, created and migrated automatically |
 | `npm run lint` | Lints the code |
+
+Admin endpoints need the `x-admin-key` header, matching `ADMIN_API_KEY` in `.env`.
 
 Postgres runs on port **5434**, not 5432, so it does not clash with a Postgres already installed on the machine. Change the port in `docker-compose.yml` and `.env` if needed.
 
@@ -52,10 +56,15 @@ Postgres runs on port **5434**, not 5432, so it does not clash with a Postgres a
 src/
   prisma/      database connection
   provider/    provider API client (stub: serves pack/provider-products.json as products/list would)
+  shopee/      Shopee API client (stub)
+  lazada/      Lazada API client (stub)
   catalogue/   syncs provider products into the database
   pricing/     markup + exchange rate settings, default price formula
-  listing/     grouping rules, channel limits, saving listings
+  listing/     grouping rules, channel limits, publishing, price overrides and price push
+  admin/       admin controllers (behind the admin key)
+  common/      shared guard, validation schemas, marketplace client interface
   scripts/     seed and print-listings
+test/          API tests and test database setup
 prisma/        schema and migrations
 docs/          listings output and working notes
 ```
@@ -70,10 +79,13 @@ erDiagram
   Listing ||--|{ Variation : has
   Order ||--|{ OrderItem : has
   OrderItem }o--o| Variation : "bought from"
+  OrderItem }o--|| ProviderProduct : "snapshot of"
   OrderItem ||--|{ Esim : "one per unit"
   Order ||--o{ Refund : has
   Refund ||--|{ RefundItem : covers
   RefundItem |o--|| Esim : refunds
+  PricingSetting
+  ProviderWebhookEvent
 ```
 
 | Table | Holds |
@@ -141,15 +153,38 @@ Because the grouping is computed from the current catalogue and prices, a provid
 - **Thailand and Singapore have identical prices** for all 102 products in the catalogue, so their listings mirror each other.
 - **Published listings are not regrouped.** Rebuilding a channel is refused once any of its listings has a Shopee/Lazada item ID, because regrouping would orphan live marketplace items.
 
+## Pricing
+
+**Price of a variation** = its `priceOverrideMyr` if an admin set one, otherwise `round(cost USD × markup × USD→MYR rate, 2)`. Markup and rate live in `PricingSetting` (defaults 1.5 and 4.00).
+
+| Endpoint | What it does |
+|---|---|
+| `GET /admin/pricing` | Current markup and rate |
+| `PUT /admin/pricing` `{ "markup": "1.6", "usdToMyr": "4.10" }` | Changes them, then pushes every changed marketplace price |
+| `GET /admin/listings/:channel` | Listings with each variation's current price, override and whether it is waiting to be pushed |
+| `POST /admin/listings/:channel/publish` | Publishes unpublished Shopee/Lazada listings (stub: returns item and SKU IDs) |
+| `PUT /admin/variations/:id/price` `{ "priceMyr": "12.50" }` | Sets an override for that variation on its channel; `null` clears it. Pushed straight away on Shopee/Lazada |
+| `POST /admin/prices/:channel/push` | Retries any prices still waiting to be pushed |
+
+Money is sent and returned as decimal strings (`"12.50"`), never JSON numbers, so no precision is lost.
+
+**How price changes reach Shopee and Lazada.** Each variation stores the last price pushed to the marketplace (`syncedPriceMyr`). Anything whose current price differs from it is waiting to be pushed. After every change (override, markup, rate), the system pushes all waiting prices, one call per marketplace item. If a call fails, those variations simply stay waiting and the retry endpoint (or a scheduled job) catches them up. Nothing is lost if the server crashes mid-way, and pushing twice is harmless.
+
+**Shopee's 7× rule applies to overrides too.** An override that would stretch a Shopee listing's price range past 7× is rejected with the resulting ratio, before anything is saved or sent. Shopee would reject it anyway.
+
 ## Tests
 
 ```bash
-npm test
+npm test            # unit
+npm run test:e2e    # API, needs the database container running
 ```
 
 | Suite | Covers |
 |---|---|
-| `listing-grouping.spec.ts` | On every channel: each product listed exactly once and none dropped; variation and price-range limits respected; one destination and type per listing as a full grid; Unlimited never mixed with capped day passes on marketplaces; the agreed listing counts; regrouping after a provider price jump |
+| `src/listing/listing-grouping.spec.ts` | On every channel: each product listed exactly once and none dropped; variation and price-range limits respected; one destination and type per listing as a full grid; Unlimited never mixed with capped day passes on marketplaces; the agreed listing counts; regrouping after a provider price jump |
+| `test/pricing.e2e-spec.ts` | Admin key required; invalid settings rejected; publishing is one-time with prices in sync; an override is pushed to Shopee only; an override breaking 7× is rejected and nothing changes; clearing an override restores the default; a markup change re-pushes all 1,139 marketplace prices except the overridden one; a failed push stays pending and succeeds on retry; website overrides contact no marketplace |
+
+API tests call the real HTTP endpoints against a real Postgres database, because duplicate protection relies on the database's unique constraints, which a mock cannot check. Only the Shopee and Lazada clients are observed with spies.
 
 Order handling, idempotency and refund tests will be added with those features.
 
@@ -159,3 +194,6 @@ Order handling, idempotency and refund tests will be added with those features.
 - **Products missing from a later sync are marked `onSale = false`**, not deleted, because past orders still reference them.
 - **All data sizes are in GB**, as in the catalogue.
 - **Prices are rounded to 2 decimal places, half up**, after cost × markup × rate.
+- **Shopee and Lazada clients are stubs** that log the call they would make (`v2.product.update_price`, `/product/price_quantity/update` in batches of 50 SKUs) and generate IDs locally.
+- **Admin endpoints use one shared API key** (`x-admin-key`). A real deployment would use per-admin accounts with an audit trail of price changes.
+- **Changing the markup or rate does not re-check Shopee's 7× rule.** Scaling every default price by the same factor keeps ratios unchanged; only listings that mix overrides with default prices could drift. A check before saving the new settings would close this.

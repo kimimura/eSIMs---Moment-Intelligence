@@ -167,9 +167,9 @@ A UI is **optional**. A clear API + seed data + scripts/tests that walk through 
 
 ### Req 2: Pricing
 - [x] Default price = cost × markup × FX rate (1.5 and 4.00 by default), stored in `PricingSetting`
-- [ ] Markup and FX rate are configurable
-- [ ] Admin can override the price per variation **per channel**
-- [ ] Shopee/Lazada price changes are pushed to the platform (stub OK)
+- [x] Markup and FX rate are configurable (`PUT /admin/pricing`)
+- [x] Admin can override the price per variation **per channel** (`PUT /admin/variations/:id/price`)
+- [x] Shopee/Lazada price changes are pushed to the platform (stub OK), with retry
 
 ### Req 3: Incoming orders
 - [ ] Website: API endpoint to place an order

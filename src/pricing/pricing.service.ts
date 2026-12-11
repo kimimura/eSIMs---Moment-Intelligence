@@ -18,6 +18,10 @@ export class PricingService {
     return this.prisma.pricingSetting.findUniqueOrThrow({ where: { id: 1 } });
   }
 
+  updateSettings(settings: { markup: string; usdToMyr: string }) {
+    return this.prisma.pricingSetting.update({ where: { id: 1 }, data: settings });
+  }
+
   defaultPriceMyr(costUsd: Prisma.Decimal, settings: Pick<PricingSetting, 'markup' | 'usdToMyr'>) {
     return costUsd.mul(settings.markup).mul(settings.usdToMyr).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
   }

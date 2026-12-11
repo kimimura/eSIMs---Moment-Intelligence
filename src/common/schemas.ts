@@ -1,0 +1,8 @@
+import { z } from 'zod';
+import { Prisma } from '../generated/prisma/client.js';
+
+export const positiveDecimal = (maxDecimals: number) =>
+  z
+    .string()
+    .regex(new RegExp(`^\\d+(\\.\\d{1,${maxDecimals}})?$`), `must be a decimal string with up to ${maxDecimals} decimals`)
+    .refine((value) => new Prisma.Decimal(value).gt(0), 'must be greater than 0');
