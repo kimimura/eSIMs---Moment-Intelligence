@@ -244,6 +244,7 @@ export class OrderService {
           unitIndex: esim.unitIndex,
           status: esim.status,
           providerStatus: esim.providerStatus,
+          idempotencyKey: esim.idempotencyKey,
           providerOrderNo: esim.providerOrderNo,
           failureCode: esim.failureCode,
           iccid: esim.iccid,

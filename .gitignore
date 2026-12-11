@@ -2,6 +2,9 @@ node_modules/
 dist/
 coverage/
 .env
+.env.local
+.next/
+next-env.d.ts
 docs/DECISIONS.md
 src/generated/
 *.tsbuildinfo
