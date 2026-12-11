@@ -141,8 +141,8 @@ A Git repo with a **README.md** covering:
 - [x] Database structure (diagram or Prisma schema walkthrough) and **why** it's shaped that way
 - [x] **Listing grouping** for Shopee, Lazada and the website: listings, variations, how they meet each platform's limits (a generated table or a script that prints it)
 - [x] How to start from a clean machine (env vars, migrations, seed)
-- [ ] How to run tests and what they cover (encouraged, especially orders & refunds)
-- [ ] Assumptions + what we'd do next with more time
+- [x] How to run tests and what they cover (encouraged, especially orders & refunds)
+- [x] Assumptions + what we'd do next with more time
 
 A UI is **optional**. A clear API + seed data + scripts/tests that walk through the scenarios is enough. No real credentials: stubs and mocks are welcome.
 
@@ -172,46 +172,46 @@ A UI is **optional**. A clear API + seed data + scripts/tests that walk through 
 - [x] Shopee/Lazada price changes are pushed to the platform (stub OK), with retry
 
 ### Req 3: Incoming orders
-- [ ] Website: API endpoint to place an order
-- [ ] Shopee: receive orders (webhook and/or polling; choice explained)
-- [ ] Lazada: receive orders (webhook and/or polling; choice explained)
-- [ ] Orders with multiple items, items with quantity > 1
-- [ ] One provider `order/create` per **unit**
-- [ ] `idempotencyKey` per unit, reused on retry
-- [ ] Provider webhook `eventType = 1`: handle **success**
-- [ ] Provider webhook `eventType = 1`: handle **failure**
-- [ ] Webhook signature verified; array-flattening rule chosen and explained
-- [ ] Webhook always replies `{"code":"0000","msg":"success"}` within 10s
-- [ ] Same channel order arriving twice → no second eSIM bought
-- [ ] Same provider webhook arriving twice → no second eSIM delivered
-- [ ] QR code / LPA string stored against its order item (unit)
-- [ ] eSIM delivered to the buyer (stub OK)
+- [x] Website: API endpoint to place an order
+- [x] Shopee: receive orders (webhook and/or polling; choice explained)
+- [x] Lazada: receive orders (webhook and/or polling; choice explained)
+- [x] Orders with multiple items, items with quantity > 1
+- [x] One provider `order/create` per **unit**
+- [x] `idempotencyKey` per unit, reused on retry
+- [x] Provider webhook `eventType = 1`: handle **success**
+- [x] Provider webhook `eventType = 1`: handle **failure**
+- [x] Webhook signature verified; array-flattening rule chosen and explained
+- [x] Webhook always replies `{"code":"0000","msg":"success"}` within 10s (replies after processing inline; not timed under load, a queue is the next step)
+- [x] Same channel order arriving twice → no second eSIM bought
+- [x] Same provider webhook arriving twice → no second eSIM delivered
+- [x] QR code / LPA string stored against its order item (unit)
+- [x] eSIM delivered to the buyer (stub OK)
 
 ### Req 4: Refunds
-- [ ] Refund requests from Shopee, Lazada and the website
-- [ ] Case 1: refund **before activation**
-- [ ] Case 2: refund **after some days of use** (partial provider credit)
-- [ ] Case 3: **partial refund** (1 of 3 eSIMs; other 2 stay active)
-- [ ] Admin records provider credit manually (can be 0)
-- [ ] Buyer refund amount and provider credit stored **separately**
-- [ ] Refunded eSIM is never delivered or shown again
+- [x] Refund requests from Shopee, Lazada and the website
+- [x] Case 1: refund **before activation**
+- [x] Case 2: refund **after some days of use** (partial provider credit)
+- [x] Case 3: **partial refund** (1 of 3 eSIMs; other 2 stay active)
+- [x] Admin records provider credit manually (can be 0)
+- [x] Buyer refund amount and provider credit stored **separately**
+- [x] Refunded eSIM is never delivered or shown again
 
 ### Req 5: Profit per order
-- [ ] Profit = channel payout − eSIM cost ± refund adjustments
-- [ ] Shopee payout source: escrow amount
-- [ ] Lazada payout source: finance transactions
-- [ ] Website payout source stated (e.g. payment gateway net)
-- [ ] Currency and exchange rate used are stated
+- [x] Profit = channel payout − eSIM cost ± refund adjustments
+- [x] Shopee payout source: escrow amount
+- [x] Lazada payout source: finance transactions
+- [x] Website payout source stated (e.g. payment gateway net)
+- [x] Currency and exchange rate used are stated
 
 ### Req 6: Reporting
-- [ ] At least one analytical report
-- [ ] Reason for picking it explained
+- [x] At least one analytical report
+- [x] Reason for picking it explained
 
 ### Tests (strongly encouraged)
-- [ ] Order handling: one eSIM per unit
-- [ ] Idempotency: duplicate order and duplicate webhook
-- [ ] Provider failure path
-- [ ] Each of the 3 refund cases
+- [x] Order handling: one eSIM per unit
+- [x] Idempotency: duplicate order and duplicate webhook
+- [x] Provider failure path
+- [x] Each of the 3 refund cases
 - [x] Grouping respects platform limits
 
 ### README deliverables
