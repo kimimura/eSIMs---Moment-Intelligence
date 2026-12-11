@@ -113,6 +113,7 @@ model OrderItem {
   orderId           Int
   variationId       Int?
   providerProductId Int
+  productCode       String
   quantity          Int
   unitPriceMyr      Decimal         @db.Decimal(12, 2)
   order             Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
@@ -148,7 +149,7 @@ model Esim {
 model Refund {
   id               Int          @id @default(autoincrement())
   orderId          Int
-  externalRefundId String?
+  externalRefundId String
   reason           String?
   buyerRefundMyr   Decimal      @db.Decimal(12, 2)
   createdAt        DateTime     @default(now())

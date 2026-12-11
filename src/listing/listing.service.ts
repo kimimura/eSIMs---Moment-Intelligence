@@ -180,11 +180,29 @@ export class ListingService {
     return { pushedVariations: pushed.length, failedItemIds };
   }
 
+  async findForOrder(channel: Channel, refs: { variationId?: number; externalSkuId?: string }[]) {
+    const variations = await this.pricedVariations({
+      channel,
+      OR: [
+        { id: { in: refs.flatMap((r) => r.variationId ?? []) } },
+        { externalSkuId: { in: refs.flatMap((r) => r.externalSkuId ?? []) } },
+      ],
+    });
+    return variations.map((v) => ({
+      id: v.id,
+      externalSkuId: v.externalSkuId,
+      providerProductId: v.providerProductId,
+      productCode: v.providerProduct.productCode,
+      costUsd: v.providerProduct.netPriceUsd,
+      priceMyr: v.priceMyr,
+    }));
+  }
+
   private async pricedVariations(where: Prisma.VariationWhereInput) {
     const [variations, settings] = await Promise.all([
       this.prisma.variation.findMany({
         where,
-        include: { providerProduct: { select: { netPriceUsd: true } }, listing: { select: { externalId: true } } },
+        include: { providerProduct: { select: { netPriceUsd: true, productCode: true } }, listing: { select: { externalId: true } } },
         orderBy: { id: 'asc' },
       }),
       this.pricing.getSettings(),
