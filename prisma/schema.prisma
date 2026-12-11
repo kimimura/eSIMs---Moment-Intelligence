@@ -69,6 +69,7 @@ model Listing {
   variations   Variation[]
 
   @@unique([channel, externalId])
+  @@unique([channel, title])
 }
 
 model Variation {
