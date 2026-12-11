@@ -1,0 +1,178 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Channel {
+  WEBSITE
+  SHOPEE
+  LAZADA
+}
+
+enum ProductType {
+  DAILY_PACK
+  DATA_PACK
+}
+
+enum EsimStatus {
+  PENDING
+  ORDERED
+  ISSUED
+  DELIVERED
+  FAILED
+  REFUNDED
+}
+
+model ProviderProduct {
+  id             Int         @id @default(autoincrement())
+  productCode    String      @unique
+  name           String
+  type           ProductType
+  countryCodes   String[]
+  netPriceUsd    Decimal     @db.Decimal(28, 2)
+  usageDays      Int
+  validityDays   Int
+  dataTotalGb    Int?
+  dailyHighSpeed String?
+  ruleDesc       String
+  activeType     String
+  onSale         Boolean     @default(true)
+  syncedAt       DateTime    @updatedAt
+  variations     Variation[]
+  orderItems     OrderItem[]
+}
+
+model PricingSetting {
+  id        Int      @id @default(1)
+  markup    Decimal  @db.Decimal(10, 4)
+  usdToMyr  Decimal  @db.Decimal(10, 4)
+  updatedAt DateTime @updatedAt
+}
+
+model Listing {
+  id           Int         @id @default(autoincrement())
+  channel      Channel
+  externalId   String?
+  title        String
+  countryCodes String[]
+  productType  ProductType
+  tier1Name    String
+  tier2Name    String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  variations   Variation[]
+
+  @@unique([channel, externalId])
+}
+
+model Variation {
+  id                Int             @id @default(autoincrement())
+  listingId         Int
+  // Copied from Listing so the DB can enforce one variation per product per channel.
+  channel           Channel
+  providerProductId Int
+  tier1Value        String
+  tier2Value        String?
+  priceOverrideMyr  Decimal?        @db.Decimal(12, 2)
+  syncedPriceMyr    Decimal?        @db.Decimal(12, 2)
+  externalSkuId     String?
+  listing           Listing         @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  providerProduct   ProviderProduct @relation(fields: [providerProductId], references: [id])
+  orderItems        OrderItem[]
+
+  @@unique([channel, providerProductId])
+  @@unique([channel, externalSkuId])
+  @@unique([listingId, tier1Value, tier2Value])
+}
+
+model Order {
+  id              Int         @id @default(autoincrement())
+  channel         Channel
+  externalOrderId String
+  buyerEmail      String?
+  paidMyr         Decimal     @db.Decimal(12, 2)
+  payoutMyr       Decimal?    @db.Decimal(12, 2)
+  payoutSource    String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  items           OrderItem[]
+  refunds         Refund[]
+
+  @@unique([channel, externalOrderId])
+}
+
+model OrderItem {
+  id                Int             @id @default(autoincrement())
+  orderId           Int
+  variationId       Int?
+  providerProductId Int
+  quantity          Int
+  unitPriceMyr      Decimal         @db.Decimal(12, 2)
+  order             Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variation         Variation?      @relation(fields: [variationId], references: [id], onDelete: SetNull)
+  providerProduct   ProviderProduct @relation(fields: [providerProductId], references: [id])
+  esims             Esim[]
+}
+
+model Esim {
+  id              Int         @id @default(autoincrement())
+  orderItemId     Int
+  unitIndex       Int
+  channelOrderNo  String      @unique
+  idempotencyKey  String      @unique @db.Uuid
+  providerOrderNo String?     @unique
+  status          EsimStatus  @default(PENDING)
+  costUsd         Decimal     @db.Decimal(28, 2)
+  usdToMyr        Decimal     @db.Decimal(10, 4)
+  iccid           String?     @unique
+  qrCode          String?
+  providerStatus  String?
+  failureCode     String?
+  issuedAt        DateTime?
+  deliveredAt     DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  orderItem       OrderItem   @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  refundItem      RefundItem?
+
+  @@unique([orderItemId, unitIndex])
+}
+
+model Refund {
+  id               Int          @id @default(autoincrement())
+  orderId          Int
+  externalRefundId String?
+  reason           String?
+  buyerRefundMyr   Decimal      @db.Decimal(12, 2)
+  createdAt        DateTime     @default(now())
+  order            Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  items            RefundItem[]
+
+  @@unique([orderId, externalRefundId])
+}
+
+model RefundItem {
+  id                 Int       @id @default(autoincrement())
+  refundId           Int
+  esimId             Int       @unique
+  providerCreditUsd  Decimal?  @db.Decimal(28, 2)
+  providerCreditedAt DateTime?
+  refund             Refund    @relation(fields: [refundId], references: [id], onDelete: Cascade)
+  esim               Esim      @relation(fields: [esimId], references: [id])
+}
+
+model ProviderWebhookEvent {
+  id          Int       @id @default(autoincrement())
+  eventType   Int
+  payload     Json
+  payloadHash String    @unique
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+  error       String?
+}
