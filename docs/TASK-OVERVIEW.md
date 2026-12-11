@@ -137,10 +137,10 @@ At least one report (profit by day/channel/country, best sellers, refund rate…
 
 A Git repo with a **README.md** covering:
 
-- [ ] Why we chose the framework, database and libraries
-- [ ] Database structure (diagram or Prisma schema walkthrough) and **why** it's shaped that way
-- [ ] **Listing grouping** for Shopee, Lazada and the website: listings, variations, how they meet each platform's limits (a generated table or a script that prints it)
-- [ ] How to start from a clean machine (env vars, migrations, seed)
+- [x] Why we chose the framework, database and libraries
+- [x] Database structure (diagram or Prisma schema walkthrough) and **why** it's shaped that way
+- [x] **Listing grouping** for Shopee, Lazada and the website: listings, variations, how they meet each platform's limits (a generated table or a script that prints it)
+- [x] How to start from a clean machine (env vars, migrations, seed)
 - [ ] How to run tests and what they cover (encouraged, especially orders & refunds)
 - [ ] Assumptions + what we'd do next with more time
 
@@ -149,24 +149,24 @@ A UI is **optional**. A clear API + seed data + scripts/tests that walk through 
 ## 6. Requirements checklist
 
 ### Hard requirements
-- [ ] JavaScript or TypeScript
-- [ ] Prisma ORM (any Prisma-supported database)
-- [ ] README.md in the repo
+- [x] JavaScript or TypeScript
+- [x] Prisma ORM (any Prisma-supported database)
+- [x] README.md in the repo
 
 ### Req 1: Catalogue & listings
-- [ ] Import all 570 products from `provider-products.json`
-- [ ] Group by **country** + **type** (day pass / data plan)
-- [ ] Each variation maps to exactly **one** provider product
-- [ ] Shopee listings: ≤ 2 tiers, ≤ 50 variations, price range ≤ 7×
-- [ ] Lazada listings: ≤ 2 tiers, ≤ 60 variations
-- [ ] Website listings: free grouping, but reasonable
-- [ ] Cover **all 5 destinations** (China, Thailand, Singapore, Vietnam, HK & Macau) on **all 3 channels**
-- [ ] Any dropped products are listed with the reason
-- [ ] Grouping output as a generated table or a script that prints it
-- [ ] Grouping reasoning written up in the README
+- [x] Import all 570 products from `provider-products.json`
+- [x] Group by **country** + **type** (day pass / data plan)
+- [x] Each variation maps to exactly **one** provider product
+- [x] Shopee listings: ≤ 2 tiers, ≤ 50 variations, price range ≤ 7×
+- [x] Lazada listings: ≤ 2 tiers, ≤ 60 variations
+- [x] Website listings: free grouping, but reasonable
+- [x] Cover **all 5 destinations** (China, Thailand, Singapore, Vietnam, HK & Macau) on **all 3 channels**
+- [x] Any dropped products are listed with the reason (none dropped: all 570 sold on every channel)
+- [x] Grouping output as a generated table or a script that prints it
+- [x] Grouping reasoning written up in the README
 
 ### Req 2: Pricing
-- [ ] Default price = cost × markup × FX rate (1.5 and 4.00 by default)
+- [x] Default price = cost × markup × FX rate (1.5 and 4.00 by default), stored in `PricingSetting`
 - [ ] Markup and FX rate are configurable
 - [ ] Admin can override the price per variation **per channel**
 - [ ] Shopee/Lazada price changes are pushed to the platform (stub OK)
@@ -212,7 +212,7 @@ A UI is **optional**. A clear API + seed data + scripts/tests that walk through 
 - [ ] Idempotency: duplicate order and duplicate webhook
 - [ ] Provider failure path
 - [ ] Each of the 3 refund cases
-- [ ] Grouping respects platform limits
+- [x] Grouping respects platform limits
 
 ### README deliverables
 See section 5.
