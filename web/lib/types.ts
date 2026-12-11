@@ -14,6 +14,7 @@ export interface ListingView {
   id: number;
   channel: Channel;
   title: string;
+  countryCodes: string[];
   externalId: string | null;
   variations: VariationView[];
 }

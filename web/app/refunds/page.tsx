@@ -11,7 +11,7 @@ export default async function Refunds({ searchParams }: { searchParams: Promise<
     <>
       <h1>Refunds</h1>
       <p className="sub">
-        What each buyer got back, and what the provider credited us. The provider has no refund API, so credits are asked for by hand and recorded here.
+        Buyer refunds and provider credits.
       </p>
       <div className="tabs">
         <Link href="/refunds" className={all ? '' : 'on'}>

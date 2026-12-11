@@ -10,7 +10,7 @@ export default async function Orders() {
   return (
     <>
       <h1>Orders</h1>
-      <p className="sub">Every order from every channel, with its profit. New orders here go through the same endpoint our website calls.</p>
+      <p className="sub">Every channel, with profit.</p>
 
       <div className="card">
         <h2>Place a website order</h2>
@@ -47,7 +47,7 @@ export default async function Orders() {
           <button>Pay and place order</button>
         </ActionForm>
         <p className="note">
-          Shopee and Lazada orders arrive through their push callbacks, which need their real APIs; those flows are covered by the API tests.
+          Shopee and Lazada orders arrive by push; covered by the API tests.
         </p>
       </div>
 
@@ -55,7 +55,7 @@ export default async function Orders() {
         <h2>All orders</h2>
         <ActionForm action={retryStuck}>
           <button className="secondary">Retry stuck purchases and deliveries</button>
-          <span className="note">Re-sends pending provider purchases with their original idempotency keys.</span>
+          <span className="note">Re-sends pending purchases with their original keys.</span>
         </ActionForm>
         <table style={{ marginTop: 12 }}>
           <thead>

@@ -19,28 +19,14 @@ export default async function Listings({ searchParams }: { searchParams: Promise
     api<PricingSettings>('/admin/pricing'),
   ]);
   const unpublished = listings.filter((l) => l.externalId === null).length;
+  const groups = Map.groupBy(listings, (l) => l.countryCodes.join(' + '));
 
   return (
     <>
       <h1>Listings &amp; prices</h1>
       <p className="sub">
-        570 provider products grouped into listings per channel. Price = override, or cost × markup × USD→MYR.
+        570 products, grouped per channel.
       </p>
-
-      <div className="card">
-        <h2>Default price formula</h2>
-        <ActionForm action={updatePricing}>
-          <label>
-            Markup
-            <input name="markup" defaultValue={settings.markup} className="short" />
-          </label>
-          <label>
-            USD → MYR
-            <input name="usdToMyr" defaultValue={settings.usdToMyr} className="short" />
-          </label>
-          <button>Save and push to Shopee/Lazada</button>
-        </ActionForm>
-      </div>
 
       <div className="tabs">
         {CHANNELS.map((c) => (
@@ -50,73 +36,119 @@ export default async function Listings({ searchParams }: { searchParams: Promise
         ))}
       </div>
 
-      <div className="card">
-        <strong>
-          {listings.length} listings, {listings.reduce((n, l) => n + l.variations.length, 0)} variations.
-        </strong>{' '}
-        <span className="note">{LIMITS[channel]}</span>
-        {channel !== 'WEBSITE' && unpublished > 0 && (
-          <div style={{ marginTop: 8 }}>
+      <div className="split">
+        <div className="card">
+          <h2>{channel}</h2>
+          <div className="grid">
+            <div className="stat">
+              <div className="label">Listings</div>
+              <div className="value">{listings.length}</div>
+            </div>
+            <div className="stat">
+              <div className="label">Variations</div>
+              <div className="value">{listings.reduce((n, l) => n + l.variations.length, 0)}</div>
+            </div>
+          </div>
+          <p className="note">{LIMITS[channel]}</p>
+          {channel !== 'WEBSITE' && unpublished > 0 && (
             <ActionForm action={publish}>
               <input type="hidden" name="channel" value={channel} />
-              <button className="secondary">Publish {unpublished} listing(s) to {channel} (stub)</button>
-              <span className="note">Needed before price changes can be pushed: it gives each variation a {channel} SKU ID.</span>
+              <button className="secondary">Publish {unpublished} listing(s) (stub)</button>
             </ActionForm>
-          </div>
-        )}
+          )}
+        </div>
+
+        <div className="card">
+          <h2>Default price formula</h2>
+          <p className="note">Price = cost × markup × USD→MYR, unless overridden.</p>
+          <ActionForm action={updatePricing}>
+            <label>
+              Markup
+              <input name="markup" defaultValue={settings.markup} className="short" />
+            </label>
+            <label>
+              USD → MYR
+              <input name="usdToMyr" defaultValue={settings.usdToMyr} className="short" />
+            </label>
+            <button>Save and push</button>
+          </ActionForm>
+        </div>
       </div>
 
-      {listings.map((listing) => {
-        const prices = listing.variations.map((v) => Number(v.priceMyr));
-        const min = Math.min(...prices);
-        const max = Math.max(...prices);
-        const pending = listing.variations.filter((v) => v.pendingPush).length;
-        return (
-          <details key={listing.id}>
-            <summary>
-              <span className="title">{listing.title}</span>
-              <span>{listing.variations.length} variations</span>
-              <span>
-                {min.toFixed(2)} – {max.toFixed(2)} MYR <strong>({(max / min).toFixed(1)}×)</strong>
-              </span>
-              {channel !== 'WEBSITE' && (
-                <span className={`badge ${listing.externalId ? 'ok' : 'muted'}`}>{listing.externalId ? 'published' : 'not published'}</span>
-              )}
-              {pending > 0 && <span className="badge warn">{pending} waiting to push</span>}
-            </summary>
-            <div>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Data</th>
-                    <th>Days</th>
-                    <th className="num">Price (MYR)</th>
-                    <th>Override for {channel} (empty = default formula)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {listing.variations.map((v) => (
-                    <tr key={v.id}>
-                      <td>{v.data}</td>
-                      <td>{v.days}</td>
-                      <td className="num">
-                        {v.priceMyr} {v.priceOverrideMyr && <span className="badge">override</span>}
-                      </td>
-                      <td>
-                        <ActionForm action={setPrice} inline>
-                          <input type="hidden" name="variationId" value={v.id} />
-                          <input name="priceMyr" defaultValue={v.priceOverrideMyr ?? ''} placeholder="e.g. 12.50" className="short" />
-                          <button className="secondary">Save</button>
-                        </ActionForm>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      {[...groups].map(([codes, group]) => (
+        <section key={codes} className="group">
+          <h2>
+            {group[0].title.split(/ (?:Day Pass|Data Plan)/)[0]} <span className="note">{codes}</span>
+          </h2>
+          <div className="rows">
+            <div className="row head">
+              <span>Listing</span>
+              <span className="num">Variations</span>
+              <span className="num">Price range (MYR)</span>
+              <span className="num">Range</span>
+              <span>Status</span>
             </div>
-          </details>
-        );
-      })}
+            {group.map((listing) => {
+                const prices = listing.variations.map((v) => Number(v.priceMyr));
+                const min = Math.min(...prices);
+                const max = Math.max(...prices);
+                const pending = listing.variations.filter((v) => v.pendingPush).length;
+                return (
+                  <details key={listing.id}>
+                    <summary className="row">
+                      <span className="title">{listing.title.replace(/^.*? (?=Day Pass|Data Plan)/, '')}</span>
+                      <span className="num">{listing.variations.length}</span>
+                      <span className="num">
+                        {min.toFixed(2)} – {max.toFixed(2)}
+                      </span>
+                      <span className="num">
+                        <strong>{(max / min).toFixed(1)}×</strong>
+                      </span>
+                      <span>
+                        {channel === 'WEBSITE' ? (
+                          <span className="badge ok">live</span>
+                        ) : (
+                          <span className={`badge ${listing.externalId ? 'ok' : 'muted'}`}>{listing.externalId ? 'published' : 'not published'}</span>
+                        )}{' '}
+                        {pending > 0 && <span className="badge warn">{pending} to push</span>}
+                      </span>
+                    </summary>
+                    <div>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Data</th>
+                            <th>Days</th>
+                            <th className="num">Price (MYR)</th>
+                            <th>Override (empty = formula)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {listing.variations.map((v) => (
+                            <tr key={v.id}>
+                              <td>{v.data}</td>
+                              <td>{v.days}</td>
+                              <td className="num">
+                                {v.priceMyr} {v.priceOverrideMyr && <span className="badge">override</span>}
+                              </td>
+                              <td>
+                                <ActionForm action={setPrice} inline>
+                                  <input type="hidden" name="variationId" value={v.id} />
+                                  <input name="priceMyr" defaultValue={v.priceOverrideMyr ?? ''} placeholder="e.g. 12.50" className="short" />
+                                  <button className="secondary">Save</button>
+                                </ActionForm>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </details>
+                );
+              })}
+          </div>
+        </section>
+      ))}
     </>
   );
 }

@@ -159,7 +159,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
       <div className="card">
         <h2>Refunds on this order</h2>
-        <p className="note">The provider has no refund API: ask them by hand, then record what they credited back (can be 0).</p>
+        <p className="note">Ask the provider by hand, then record the credit (can be 0).</p>
         <RefundTable refunds={refunds.filter((r) => r.orderId === order.id)} showOrder={false} />
       </div>
     </>

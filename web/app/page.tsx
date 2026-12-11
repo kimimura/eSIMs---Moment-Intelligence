@@ -7,11 +7,32 @@ export default async function Dashboard() {
     api<ChannelReport[]>('/admin/reports/profit-by-channel'),
     api<OrderProfit[]>('/admin/orders'),
   ]);
+  const cents = (key: 'receivedMyr' | 'profitMyr') => report.reduce((n, r) => n + Math.round(Number(r[key]) * 100), 0);
+  const received = cents('receivedMyr');
+  const profit = cents('profitMyr');
+  const totals = [
+    { label: 'Orders', value: report.reduce((n, r) => n + r.orders, 0) },
+    { label: 'eSIMs', value: report.reduce((n, r) => n + r.units, 0) },
+    { label: 'Received (MYR)', value: (received / 100).toFixed(2) },
+    { label: 'Profit (MYR)', value: (profit / 100).toFixed(2) },
+    { label: 'Margin', value: `${received === 0 ? '0.0' : ((profit / received) * 100).toFixed(1)}%` },
+  ];
 
   return (
     <>
-      <h1>Profit by channel</h1>
-      <p className="sub">What each channel really earns after its fees, refunds and eSIM costs (all time, MYR).</p>
+      <h1>Dashboard</h1>
+      <p className="sub">After fees, refunds and eSIM costs. All time, MYR.</p>
+
+      <div className="grid">
+        {totals.map((t) => (
+          <div key={t.label} className="stat">
+            <div className="label">{t.label}</div>
+            <div className="value">{t.value}</div>
+          </div>
+        ))}
+      </div>
+
+      <h2>Profit by channel</h2>
       <div className="card">
         <table>
           <thead>
@@ -50,7 +71,7 @@ export default async function Dashboard() {
           </tbody>
         </table>
         <p className="note">
-          Provisional = the channel payout is not known yet, or a refunded eSIM still waits for its provider credit.
+          Provisional: payout not known yet, or a provider credit still pending.
         </p>
       </div>
 
