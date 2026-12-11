@@ -38,6 +38,27 @@ npm run start:dev             # API on http://localhost:3000, Swagger on /docs
 
 In Swagger, click **Authorize** and enter the admin or website key.
 
+### Back-office UI (optional)
+
+A small Next.js admin app in [`web/`](web/) for demoing the flows without Swagger. Run it next to the API:
+
+```bash
+cd web
+npm install
+cp .env.example .env.local    # use the same keys and provider secret as the API's .env
+npm run dev                   # http://localhost:3001 (the API must be running on :3000)
+```
+
+| Page | What you can do |
+|---|---|
+| Dashboard | The profit-by-channel report and the latest orders |
+| Listings & prices | Browse each channel's grouping with variation counts and price ranges; change markup/rate; set per-channel overrides (the 7× rule is enforced); publish Shopee/Lazada listings (stub) |
+| Orders | Place a website order through the same endpoint our website calls; see every order's profit; retry stuck purchases |
+| Order detail | Each eSIM's status and QR code. **Play the provider**: send a signed "issued", "failed" or "in use" webhook for an eSIM, exactly as the provider would. Re-buy failed eSIMs, refund eSIMs, record provider credits |
+| Refunds | Refunds waiting for a provider credit, and recording them |
+
+The admin key and the provider secret stay on the Next.js server; the browser never sees them. Only website orders can be created from the UI, because Shopee and Lazada orders arrive through their push callbacks, which need their real APIs; those flows are covered by the API tests.
+
 Postgres runs on port **5434**, not 5432, so it does not clash with a Postgres already installed on the machine. Change the port in `docker-compose.yml` and `.env` if needed.
 
 ## Stack
@@ -73,6 +94,7 @@ src/
   common/      API key guards, provider signature, validation schemas, marketplace client interface
   scripts/     seed and print-listings
 test/          API tests and test database setup
+web/           optional Next.js back-office UI
 prisma/        schema and migrations
 docs/          listings output and working notes
 ```
@@ -306,4 +328,4 @@ To check the tests catch real bugs, I broke the code on purpose four times (webh
 4. **Verify Shopee and Lazada push formats** against a sandbox, and confirm the array signature rule with the provider.
 5. **Mark marketplace orders as fulfilled** (Shopee ship order / Lazada ready-to-ship for digital goods) once the eSIM is delivered.
 6. **Per-admin accounts and an audit log** for price changes and provider credits.
-7. **An admin UI** for listings, prices, orders, refunds and the report.
+7. **Grow the back-office UI**: sign-in per admin, filters and paging on orders, and Shopee/Lazada order views once their APIs are connected.
